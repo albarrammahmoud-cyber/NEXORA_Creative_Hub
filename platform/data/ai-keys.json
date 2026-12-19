@@ -1,0 +1,344 @@
+﻿[
+    {
+        "roleId":  "intake_consulting",
+        "order":  1,
+        "titleAr":  "1. تأهيل الطلبات، التحليل الاستراتيجي، واستشارات الأعمال",
+        "titleEn":  "1. Intake, CRM, Strategy \u0026 Consulting",
+        "scopeAr":  "تأسيس المشروعات، الاستشارات والحلول الرقمية، والمراحل 01 و02 في جميع القطاعات",
+        "scopeEn":  "Startups, Digital Consulting, and Stages 01–02 across all sectors",
+        "providerOptions":  [
+                                "Google Gemini 2.5 Pro / Flash",
+                                "OpenAI GPT-4o / o3-mini",
+                                "Anthropic Claude 3.5 / 3.7 Sonnet",
+                                "Custom / أداة مخصصة"
+                            ],
+        "alternatives":  [
+                             {
+                                 "slot":  1,
+                                 "provider":  "Google Gemini 2.5 Pro / Flash",
+                                 "model":  "gemini-2.5-flash",
+                                 "apiKey":  "",
+                                 "enabled":  true
+                             },
+                             {
+                                 "slot":  2,
+                                 "provider":  "OpenAI GPT-4o / o3-mini",
+                                 "model":  "gpt-4o",
+                                 "apiKey":  "",
+                                 "enabled":  false
+                             },
+                             {
+                                 "slot":  3,
+                                 "provider":  "Anthropic Claude 3.5 / 3.7 Sonnet",
+                                 "model":  "claude-3-7-sonnet",
+                                 "apiKey":  "",
+                                 "enabled":  false
+                             }
+                         ],
+        "updatedAt":  "2026-12-18 18:32"
+    },
+    {
+        "roleId":  "copywriting_seo",
+        "order":  2,
+        "titleAr":  "2. كتابة المحتوى الإبداعي والإعلاني والـ SEO",
+        "titleEn":  "2. Copywriting, Ad Copy, Scripts \u0026 SEO",
+        "scopeAr":  "إدارة السوشيال ميديا، الخدمات الفردية، الإعلانات الممولة، والمدونة",
+        "scopeEn":  "Social Media, Individual Services, Paid Ads, and Insights Blog",
+        "providerOptions":  [
+                                "Anthropic Claude 3.5 / 3.7 Sonnet",
+                                "Google Gemini 2.5 Flash / Pro",
+                                "Jasper AI / Copy.ai",
+                                "Custom / أداة مخصصة"
+                            ],
+        "alternatives":  [
+                             {
+                                 "slot":  1,
+                                 "provider":  "Anthropic Claude 3.5 / 3.7 Sonnet",
+                                 "model":  "claude-3-7-sonnet",
+                                 "apiKey":  "",
+                                 "enabled":  true
+                             },
+                             {
+                                 "slot":  2,
+                                 "provider":  "Google Gemini 2.5 Flash / Pro",
+                                 "model":  "gemini-2.5-flash",
+                                 "apiKey":  "",
+                                 "enabled":  false
+                             },
+                             {
+                                 "slot":  3,
+                                 "provider":  "Jasper AI / Copy.ai",
+                                 "model":  "brand-voice-v2",
+                                 "apiKey":  "",
+                                 "enabled":  false
+                             }
+                         ],
+        "updatedAt":  ""
+    },
+    {
+        "roleId":  "branding_identity",
+        "order":  3,
+        "titleAr":  "3. تصميم الشعارات والهوية البصرية",
+        "titleEn":  "3. Branding, Logos \u0026 Visual Identity",
+        "scopeAr":  "الهوية والعلامات التجارية، وباقات تأسيس المشروعات",
+        "scopeEn":  "Branding \u0026 Visual Identity, Startup Launch Bundles",
+        "providerOptions":  [
+                                "Ideogram 2.0 / 3.0",
+                                "Midjourney v6.1 / v7",
+                                "Recraft V3 (Vector SVG AI)",
+                                "Custom / أداة مخصصة"
+                            ],
+        "alternatives":  [
+                             {
+                                 "slot":  1,
+                                 "provider":  "Ideogram 2.0 / 3.0",
+                                 "model":  "ideogram-v3",
+                                 "apiKey":  "",
+                                 "enabled":  true
+                             },
+                             {
+                                 "slot":  2,
+                                 "provider":  "Midjourney v6.1 / v7",
+                                 "model":  "mj-v6.1",
+                                 "apiKey":  "",
+                                 "enabled":  false
+                             },
+                             {
+                                 "slot":  3,
+                                 "provider":  "Recraft V3 (Vector SVG AI)",
+                                 "model":  "recraft-v3-svg",
+                                 "apiKey":  "",
+                                 "enabled":  false
+                             }
+                         ],
+        "updatedAt":  ""
+    },
+    {
+        "roleId":  "graphic_design",
+        "order":  4,
+        "titleAr":  "4. التصميم الجرافيكي ومنشورات السوشيال والمطبوعات",
+        "titleEn":  "4. Graphic Design, Social Posts \u0026 Print",
+        "scopeAr":  "الخدمات الفردية (13 خدمة)، التصميم الجرافيكي، وإدارة السوشيال ميديا",
+        "scopeEn":  "Individual Services (13 items), Graphic Design, Social Media",
+        "providerOptions":  [
+                                "Google Imagen 3 / Nano Banana",
+                                "Adobe Firefly (Commercial Safe)",
+                                "Canva Magic Studio (MCP / API)",
+                                "Custom / أداة مخصصة"
+                            ],
+        "alternatives":  [
+                             {
+                                 "slot":  1,
+                                 "provider":  "Google Imagen 3 / Nano Banana",
+                                 "model":  "imagen-3.0",
+                                 "apiKey":  "",
+                                 "enabled":  true
+                             },
+                             {
+                                 "slot":  2,
+                                 "provider":  "Adobe Firefly (Commercial Safe)",
+                                 "model":  "firefly-v3",
+                                 "apiKey":  "",
+                                 "enabled":  false
+                             },
+                             {
+                                 "slot":  3,
+                                 "provider":  "Canva Magic Studio (MCP / API)",
+                                 "model":  "canva-connect",
+                                 "apiKey":  "",
+                                 "enabled":  false
+                             }
+                         ],
+        "updatedAt":  ""
+    },
+    {
+        "roleId":  "web_dev",
+        "order":  5,
+        "titleAr":  "5. تصميم واجهات وتطوير المواقع والمتاجر",
+        "titleEn":  "5. Web UI/UX, Frontend \u0026 E-Commerce Dev",
+        "scopeAr":  "المواقع والمتاجر الإلكترونية، وصفحات الهبوط في باقات الشركات الناشئة",
+        "scopeEn":  "Websites \u0026 E-Commerce, Startup Landing Pages",
+        "providerOptions":  [
+                                "v0 by Vercel / Lovable",
+                                "Cursor / Antigravity (Gemini + Claude)",
+                                "Figma AI + Framer AI",
+                                "Custom / أداة مخصصة"
+                            ],
+        "alternatives":  [
+                             {
+                                 "slot":  1,
+                                 "provider":  "v0 by Vercel / Lovable",
+                                 "model":  "v0-api",
+                                 "apiKey":  "",
+                                 "enabled":  true
+                             },
+                             {
+                                 "slot":  2,
+                                 "provider":  "Cursor / Antigravity (Gemini + Claude)",
+                                 "model":  "gemini-2.5-pro",
+                                 "apiKey":  "",
+                                 "enabled":  false
+                             },
+                             {
+                                 "slot":  3,
+                                 "provider":  "Figma AI + Framer AI",
+                                 "model":  "figma-rest-v1",
+                                 "apiKey":  "",
+                                 "enabled":  false
+                             }
+                         ],
+        "updatedAt":  ""
+    },
+    {
+        "roleId":  "video_reels",
+        "order":  6,
+        "titleAr":  "6. إنتاج الفيديو والمونتاج والـ Reels والموشن",
+        "titleEn":  "6. Video Editing, Reels, Voiceover \u0026 Motion",
+        "scopeAr":  "المحتوى والتصوير والفيديو، والـ Reels في باقات السوشيال والخدمات الفردية",
+        "scopeEn":  "Video \u0026 Content Production, Social Reels \u0026 Individual Services",
+        "providerOptions":  [
+                                "Runway Gen-3 / Google Veo",
+                                "Descript / CapCut AI / OpusClip",
+                                "ElevenLabs (Arabic/English Voiceover)",
+                                "Custom / أداة مخصصة"
+                            ],
+        "alternatives":  [
+                             {
+                                 "slot":  1,
+                                 "provider":  "Runway Gen-3 / Google Veo",
+                                 "model":  "gen3a_turbo",
+                                 "apiKey":  "",
+                                 "enabled":  true
+                             },
+                             {
+                                 "slot":  2,
+                                 "provider":  "Descript / CapCut AI / OpusClip",
+                                 "model":  "opus-clip-v1",
+                                 "apiKey":  "",
+                                 "enabled":  false
+                             },
+                             {
+                                 "slot":  3,
+                                 "provider":  "ElevenLabs (Arabic/English Voiceover)",
+                                 "model":  "eleven_multilingual_v2",
+                                 "apiKey":  "",
+                                 "enabled":  false
+                             }
+                         ],
+        "updatedAt":  ""
+    },
+    {
+        "roleId":  "paid_ads",
+        "order":  7,
+        "titleAr":  "7. إدارة الحملات الإعلانية الممولة والتحليلات",
+        "titleEn":  "7. Paid Ads Optimization \u0026 Analytics",
+        "scopeAr":  "التسويق والإعلانات الممولة، والخدمات الفردية للحملات",
+        "scopeEn":  "Paid Advertising \u0026 Performance, Standalone Ad Services",
+        "providerOptions":  [
+                                "Meta Advantage+ \u0026 Google Performance Max",
+                                "AdCreative.ai / Madgicx",
+                                "Looker Studio + Gemini / BigQuery",
+                                "Custom / أداة مخصصة"
+                            ],
+        "alternatives":  [
+                             {
+                                 "slot":  1,
+                                 "provider":  "Meta Advantage+ \u0026 Google Performance Max",
+                                 "model":  "meta-marketing-api",
+                                 "apiKey":  "",
+                                 "enabled":  true
+                             },
+                             {
+                                 "slot":  2,
+                                 "provider":  "AdCreative.ai / Madgicx",
+                                 "model":  "adcreative-api",
+                                 "apiKey":  "",
+                                 "enabled":  false
+                             },
+                             {
+                                 "slot":  3,
+                                 "provider":  "Looker Studio + Gemini / BigQuery",
+                                 "model":  "gemini-analytics",
+                                 "apiKey":  "",
+                                 "enabled":  false
+                             }
+                         ],
+        "updatedAt":  ""
+    },
+    {
+        "roleId":  "pm_qa_automation",
+        "order":  8,
+        "titleAr":  "8. إدارة المشروعات، مراجعة الجودة QA، والأتمتة",
+        "titleEn":  "8. PM, QA \u0026 Portal Workflow Automation",
+        "scopeAr":  "بوابة العميل، لوحة الإدارة، والمراحل 03 و05 و06 عبر جميع القطاعات",
+        "scopeEn":  "Client Portal, Admin Panel, and Stages 03, 05 \u0026 06 across all sectors",
+        "providerOptions":  [
+                                "n8n / Make.com (Workflow Automation)",
+                                "Linear / Notion AI",
+                                "Custom NEXORA Dual-Mode Orchestrator",
+                                "Custom / أداة مخصصة"
+                            ],
+        "alternatives":  [
+                             {
+                                 "slot":  1,
+                                 "provider":  "n8n / Make.com (Workflow Automation)",
+                                 "model":  "n8n-webhook",
+                                 "apiKey":  "",
+                                 "enabled":  true
+                             },
+                             {
+                                 "slot":  2,
+                                 "provider":  "Linear / Notion AI",
+                                 "model":  "notion-api",
+                                 "apiKey":  "",
+                                 "enabled":  false
+                             },
+                             {
+                                 "slot":  3,
+                                 "provider":  "Custom NEXORA Dual-Mode Orchestrator",
+                                 "model":  "nexora-local-v1",
+                                 "apiKey":  "",
+                                 "enabled":  false
+                             }
+                         ],
+        "updatedAt":  ""
+    },
+    {
+        "roleId": "feasibility_financial",
+        "order": 9,
+        "titleAr": "9. محلل دراسات الجدوى الشاملة، التكاليف، التسعير التنافسي، وسلاسل التوريد",
+        "titleEn": "9. Feasibility Study, CAPEX/OPEX, City Pricing & Procurement Analyst",
+        "scopeAr": "قطاع دراسات الجدوى الشاملة (السوق، التكاليف، الأرباح، أماكن الشراء، وتسعير المدينة)",
+        "scopeEn": "Comprehensive Feasibility Studies (Market, Costs, ROI, Procurement & City Pricing)",
+        "providerOptions": [
+            "Google Gemini 2.5 Pro / Flash",
+            "OpenAI o3-mini / GPT-4o (Financial Reasoning)",
+            "Anthropic Claude 3.7 Sonnet (Deep Reports)",
+            "Custom / أداة مخصصة"
+        ],
+        "alternatives": [
+            {
+                "slot": 1,
+                "provider": "Google Gemini 2.5 Pro / Flash",
+                "model": "gemini-2.5-pro",
+                "apiKey": "",
+                "enabled": true
+            },
+            {
+                "slot": 2,
+                "provider": "OpenAI o3-mini / GPT-4o (Financial Reasoning)",
+                "model": "o3-mini",
+                "apiKey": "",
+                "enabled": false
+            },
+            {
+                "slot": 3,
+                "provider": "Anthropic Claude 3.7 Sonnet (Deep Reports)",
+                "model": "claude-3-7-sonnet",
+                "apiKey": "",
+                "enabled": false
+            }
+        ],
+        "updatedAt": ""
+    }
+]

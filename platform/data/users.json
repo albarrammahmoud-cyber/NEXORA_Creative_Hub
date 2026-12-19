@@ -1,0 +1,20 @@
+[
+  {
+    "id": "USR-ADMIN-01",
+    "nameAr": "د.م. محمود البرام — مدير المشروع",
+    "nameEn": "Dr. Eng. Mahmoud El-Barram — Project Manager",
+    "email": "admin@nexora.local",
+    "passwordHash": "ae298290abaeb166518100152ded021e2e6e09e92db2fb0ee8363c2962debe5b",
+    "role": "manager",
+    "createdAt": "2026-12-19"
+  },
+  {
+    "id": "USR-CLIENT-01",
+    "nameAr": "عميل تجريبي — شركة النخبة",
+    "nameEn": "Demo Client — Al-Nokhba Trading",
+    "email": "client@nexora.local",
+    "passwordHash": "cd5953f9156487dd918635036ee1246cfba73a00001a71d6ecb73e6ed3fcf027",
+    "role": "client",
+    "createdAt": "2026-12-19"
+  }
+]

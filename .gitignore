@@ -1,0 +1,18 @@
+# OS & Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.tmp
+*.log
+
+# Environment & Secrets
+.env
+.env.local
+*.key
+*.pem
+
+# Node / Build artifacts (if added later)
+node_modules/
+dist/
+build/

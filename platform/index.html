@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXORA Creative Hub | وكالة إبداعية رقمية متكاملة</title>
+  <meta name="description" content="NEXORA Creative Hub — بناء الهوية التجارية، التصميم الجرافيكي، إدارة السوشيال ميديا، الإعلانات الممولة، وتطوير المواقع والمتاجر الإلكترونية." />
+  <link rel="icon" type="image/svg+xml" href="assets/nexora-icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script>
+    (function () {
+      var t = localStorage.getItem("nx_theme");
+      if (t === "dark" || t === "light" || t === "creative") {
+        document.documentElement.setAttribute("data-theme", t);
+      }
+    })();
+  </script>
+</head>
+<body>
+  <!-- Sticky Two-Tier Executive Header -->
+  <header class="site-header" id="site-header">
+    <div class="header-topbar">
+      <div class="container header-topbar__inner">
+        <span class="header-topbar__tag" id="hdr-tagline">Dream Bigger. Grow Smarter.</span>
+        <div class="header-topbar__actions">
+          <div class="theme-switcher" id="theme-switcher" role="group" aria-label="Theme Switcher">
+            <button type="button" class="theme-btn active" data-theme-pick="light" title="Light Mode">☀️ <span class="theme-btn__label">فاتح</span></button>
+            <button type="button" class="theme-btn" data-theme-pick="dark" title="Dark Mode">🌙 <span class="theme-btn__label">داكن</span></button>
+            <button type="button" class="theme-btn" data-theme-pick="creative" title="Creative Mode">✨ <span class="theme-btn__label">إبداعي</span></button>
+          </div>
+          <a href="#/portal" class="topbar-link" id="hdr-portal-btn">بوابة العميل</a>
+          <a href="#/admin" class="topbar-link" id="hdr-admin-btn" style="display:none;">لوحة الإدارة</a>
+          <div id="hdr-auth-slot" style="display:inline-flex;align-items:center;gap:8px;"></div>
+          <button type="button" class="topbar-lang" id="lang-toggle" aria-label="Switch Language">EN</button>
+        </div>
+      </div>
+    </div>
+    <div class="container header-inner">
+      <a href="#/" class="brand-lockup" aria-label="NEXORA Creative Hub Home">
+        <img src="assets/nexora-logo.png" alt="NEXORA Creative Hub Logo" />
+      </a>
+
+      <nav aria-label="Main Navigation">
+        <ul class="nav-links" id="desktop-nav"></ul>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn--primary btn--sm" id="hdr-cta-btn">ابدأ مشروعك</button>
+        <button type="button" class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Toggle Menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Navigation Drawer -->
+  <div class="mobile-drawer" id="mobile-drawer" aria-hidden="true"></div>
+
+  <!-- Main Dynamic View Root -->
+  <main id="app-root"></main>
+
+  <!-- Footer -->
+  <footer class="site-footer" id="site-footer"></footer>
+
+  <!-- Reusable Modal -->
+  <div class="modal-backdrop" id="app-modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-panel">
+      <button type="button" class="modal-close" id="modal-close-btn" aria-label="Close">×</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Floating WhatsApp Button (Non-overlapping with Cookie Bar) -->
+  <a href="https://wa.me/201064226523" target="_blank" rel="noopener" class="whatsapp-fab" id="whatsapp-fab">
+    <span>💬</span>
+    <span id="whatsapp-label">تواصل واتساب</span>
+  </a>
+
+  <!-- Cookie Consent Banner -->
+  <div class="cookie-bar" id="cookie-bar">
+    <span id="cookie-text"></span>
+    <button type="button" class="btn btn--yellow btn--sm" id="cookie-accept-btn"></button>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="app-toast" role="status" aria-live="polite"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

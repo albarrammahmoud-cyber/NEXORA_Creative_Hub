@@ -1,0 +1,26 @@
+[
+  {
+    "id": "NX-2026-1002",
+    "name": "شركة النخبة للتجارة",
+    "email": "contact@alnokhba-demo.example",
+    "phone": "+20 100 123 4567",
+    "service": "LAUNCH PRO",
+    "business": "تجارة وتوزيع",
+    "budget": "25,000 - 50,000 EGP",
+    "notes": "تجهيز هوية وصفحة هبوط وإطلاق صفحات التواصل الاجتماعي.",
+    "status": "قيد التنفيذ",
+    "createdAt": "2026-12-17 14:30"
+  },
+  {
+    "id": "NX-2026-1001",
+    "name": "سارة منصور",
+    "email": "sara.mansour@demo.example",
+    "phone": "+20 111 987 6543",
+    "service": "Brand Starter",
+    "business": "مستحضرات عناية طبيعية",
+    "budget": "10,000 - 25,000 EGP",
+    "notes": "بناء هوية بصرية كاملة وقوالب سوشيال ميديا للإطلاق.",
+    "status": "عرض سعر مرسل",
+    "createdAt": "2026-12-16 10:15"
+  }
+]
