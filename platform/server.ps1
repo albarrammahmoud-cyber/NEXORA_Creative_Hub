@@ -4,9 +4,28 @@
 
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
+$ProjectRoot = Split-Path -Parent $Root
+$EnvFile = Join-Path $ProjectRoot ".env"
 $DataFile = Join-Path $Root "data\requests.json"
 $AiKeysFile = Join-Path $Root "data\ai-keys.json"
 $UsersFile = Join-Path $Root "data\users.json"
+
+function Load-EnvFile($Path) {
+  if (-not (Test-Path $Path)) { return }
+  Get-Content -Path $Path -Encoding utf8 | ForEach-Object {
+    $line = $_.Trim()
+    if ([string]::IsNullOrWhiteSpace($line) -or $line.StartsWith("#")) { return }
+    $idx = $line.IndexOf("=")
+    if ($idx -gt 0) {
+      $k = $line.Substring(0, $idx).Trim()
+      $v = $line.Substring($idx + 1).Trim().Trim('"').Trim("'")
+      if (-not [string]::IsNullOrWhiteSpace($k)) {
+        [Environment]::SetEnvironmentVariable($k, $v, "Process")
+      }
+    }
+  }
+}
+Load-EnvFile $EnvFile
 
 if (-not (Test-Path $DataFile)) {
   "[]" | Out-File -FilePath $DataFile -Encoding utf8
@@ -19,6 +38,7 @@ if (-not (Test-Path $UsersFile)) {
 }
 
 $Sessions = @{}
+$script:NeonReady = $false
 
 $MimeTypes = @{
   ".html" = "text/html; charset=utf-8"
@@ -105,12 +125,171 @@ function Read-JsonArray($FilePath) {
   return ,@($parsed)
 }
 
+function Get-NeonConnString {
+  if (-not [string]::IsNullOrWhiteSpace($env:NEON_DATABASE_URL)) { return $env:NEON_DATABASE_URL.Trim() }
+  if (-not [string]::IsNullOrWhiteSpace($env:DATABASE_URL)) { return $env:DATABASE_URL.Trim() }
+  return ""
+}
+
+function Get-NeonHost($ConnStr) {
+  if ([string]::IsNullOrWhiteSpace($ConnStr)) { return "" }
+  try {
+    $uri = [System.Uri]$ConnStr
+    return $uri.Host
+  } catch {
+    if ($ConnStr -match "@([^/:?]+)") { return $Matches[1] }
+    return ""
+  }
+}
+
+function Invoke-NeonSql($Query, $Params = @(), $ConnOverride = "") {
+  $conn = if (-not [string]::IsNullOrWhiteSpace($ConnOverride)) { $ConnOverride } else { Get-NeonConnString }
+  if ([string]::IsNullOrWhiteSpace($conn)) { throw "Neon connection string is not configured." }
+  $hostName = Get-NeonHost $conn
+  if ([string]::IsNullOrWhiteSpace($hostName)) { throw "Invalid Neon PostgreSQL connection string." }
+
+  $endpoint = "https://$hostName/sql"
+  $bodyObj = @{ query = $Query; params = @($Params) }
+  $jsonBody = $bodyObj | ConvertTo-Json -Depth 10 -Compress
+  $headers = @{
+    "Neon-Connection-String" = $conn
+    "Accept"                 = "application/json"
+  }
+  [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+  $wc = New-Object System.Net.WebClient
+  $wc.Encoding = [System.Text.Encoding]::UTF8
+  $wc.Headers.Add("Content-Type", "application/json; charset=utf-8")
+  $wc.Headers.Add("Accept", "application/json")
+  $wc.Headers.Add("Neon-Connection-String", $conn)
+  $rawResp = $wc.UploadString($endpoint, "POST", $jsonBody)
+  return ($rawResp | ConvertFrom-Json)
+}
+
+function Initialize-NeonDatabase($ConnOverride = "") {
+  $conn = if (-not [string]::IsNullOrWhiteSpace($ConnOverride)) { $ConnOverride } else { Get-NeonConnString }
+  if ([string]::IsNullOrWhiteSpace($conn)) {
+    $script:NeonReady = $false
+    return $false
+  }
+
+  Invoke-NeonSql "CREATE TABLE IF NOT EXISTS nx_requests (id TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', email TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '', service TEXT NOT NULL DEFAULT '', business TEXT NOT NULL DEFAULT '', budget TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'تم الاستلام', created_at TEXT NOT NULL);" @() $conn | Out-Null
+  Invoke-NeonSql "CREATE TABLE IF NOT EXISTS nx_users (id TEXT PRIMARY KEY, name_ar TEXT NOT NULL, name_en TEXT NOT NULL, email TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'client', created_at TEXT NOT NULL);" @() $conn | Out-Null
+  Invoke-NeonSql "CREATE TABLE IF NOT EXISTS nx_ai_roles (role_id TEXT PRIMARY KEY, sort_order INTEGER NOT NULL, title_ar TEXT NOT NULL, title_en TEXT NOT NULL, scope_ar TEXT NOT NULL, scope_en TEXT NOT NULL, provider_options JSONB NOT NULL DEFAULT '[]'::jsonb, alternatives JSONB NOT NULL DEFAULT '[]'::jsonb, updated_at TEXT NOT NULL DEFAULT '');" @() $conn | Out-Null
+
+  # Seed Users if empty
+  $uCount = [int](Invoke-NeonSql "SELECT COUNT(*)::int AS cnt FROM nx_users;" @() $conn).rows[0].cnt
+  if ($uCount -eq 0) {
+    foreach ($u in (Read-JsonArray $UsersFile)) {
+      Invoke-NeonSql "INSERT INTO nx_users (id, name_ar, name_en, email, password_hash, role, created_at) VALUES (`$1, `$2, `$3, `$4, `$5, `$6, `$7) ON CONFLICT (id) DO NOTHING;" @([string]$u.id, [string]$u.nameAr, [string]$u.nameEn, [string]$u.email, [string]$u.passwordHash, [string]$u.role, [string]$u.createdAt) $conn | Out-Null
+    }
+  }
+
+  # Seed Requests if empty
+  $rCount = [int](Invoke-NeonSql "SELECT COUNT(*)::int AS cnt FROM nx_requests;" @() $conn).rows[0].cnt
+  if ($rCount -eq 0) {
+    foreach ($r in (Read-JsonArray $DataFile)) {
+      Invoke-NeonSql "INSERT INTO nx_requests (id, name, email, phone, service, business, budget, notes, status, created_at) VALUES (`$1, `$2, `$3, `$4, `$5, `$6, `$7, `$8, `$9, `$10) ON CONFLICT (id) DO NOTHING;" @([string]$r.id, [string]$r.name, [string]$r.email, [string]$r.phone, [string]$r.service, [string]$r.business, [string]$r.budget, [string]$r.notes, [string]$r.status, [string]$r.createdAt) $conn | Out-Null
+    }
+  }
+
+  # Seed AI Roles if empty
+  $aCount = [int](Invoke-NeonSql "SELECT COUNT(*)::int AS cnt FROM nx_ai_roles;" @() $conn).rows[0].cnt
+  if ($aCount -eq 0) {
+    foreach ($role in (Read-JsonArray $AiKeysFile)) {
+      $provJson = ($role.providerOptions | ConvertTo-Json -Depth 5 -Compress)
+      if (-not $provJson.StartsWith("[")) { $provJson = "[$provJson]" }
+      $altJson = ($role.alternatives | ConvertTo-Json -Depth 6 -Compress)
+      if (-not $altJson.StartsWith("[")) { $altJson = "[$altJson]" }
+      Invoke-NeonSql "INSERT INTO nx_ai_roles (role_id, sort_order, title_ar, title_en, scope_ar, scope_en, provider_options, alternatives, updated_at) VALUES (`$1, `$2, `$3, `$4, `$5, `$6, `$7::jsonb, `$8::jsonb, `$9) ON CONFLICT (role_id) DO NOTHING;" @([string]$role.roleId, [int]$role.order, [string]$role.titleAr, [string]$role.titleEn, [string]$role.scopeAr, [string]$role.scopeEn, $provJson, $altJson, [string]$role.updatedAt) $conn | Out-Null
+    }
+  }
+
+  $script:NeonReady = $true
+  return $true
+}
+
+if (-not [string]::IsNullOrWhiteSpace((Get-NeonConnString))) {
+  try {
+    Initialize-NeonDatabase | Out-Null
+    Write-Host " Connected to Neon Postgres: $(Get-NeonHost (Get-NeonConnString))" -ForegroundColor Cyan
+  } catch {
+    Write-Host " Neon connection warning (falling back to local JSON): $($_.Exception.Message)" -ForegroundColor Yellow
+    $script:NeonReady = $false
+  }
+}
+
+function Db-GetUsers {
+  if ($script:NeonReady) {
+    $res = Invoke-NeonSql "SELECT id, name_ar AS ""nameAr"", name_en AS ""nameEn"", email, password_hash AS ""passwordHash"", role, created_at AS ""createdAt"" FROM nx_users;"
+    return ,@($res.rows)
+  }
+  return ,(Read-JsonArray $UsersFile)
+}
+
+function Db-InsertUser($NewUser) {
+  if ($script:NeonReady) {
+    Invoke-NeonSql "INSERT INTO nx_users (id, name_ar, name_en, email, password_hash, role, created_at) VALUES (`$1, `$2, `$3, `$4, `$5, `$6, `$7);" @([string]$NewUser.id, [string]$NewUser.nameAr, [string]$NewUser.nameEn, [string]$NewUser.email, [string]$NewUser.passwordHash, [string]$NewUser.role, [string]$NewUser.createdAt) | Out-Null
+    return
+  }
+  $users = Read-JsonArray $UsersFile
+  $updated = @($users) + @($NewUser)
+  $updated | ConvertTo-Json -Depth 5 | Out-File -FilePath $UsersFile -Encoding utf8
+}
+
+function Db-GetRequests {
+  if ($script:NeonReady) {
+    $res = Invoke-NeonSql "SELECT id, name, email, phone, service, business, budget, notes, status, created_at AS ""createdAt"" FROM nx_requests ORDER BY created_at DESC;"
+    return ,@($res.rows)
+  }
+  return ,(Read-JsonArray $DataFile)
+}
+
+function Db-InsertRequest($Entry) {
+  if ($script:NeonReady) {
+    Invoke-NeonSql "INSERT INTO nx_requests (id, name, email, phone, service, business, budget, notes, status, created_at) VALUES (`$1, `$2, `$3, `$4, `$5, `$6, `$7, `$8, `$9, `$10);" @([string]$Entry.id, [string]$Entry.name, [string]$Entry.email, [string]$Entry.phone, [string]$Entry.service, [string]$Entry.business, [string]$Entry.budget, [string]$Entry.notes, [string]$Entry.status, [string]$Entry.createdAt) | Out-Null
+    return
+  }
+  $list = Read-JsonArray $DataFile
+  $updated = @($Entry) + $list
+  $updated | ConvertTo-Json -Depth 6 | Out-File -FilePath $DataFile -Encoding utf8
+}
+
+function Db-UpdateRequestStatus($Id, $Status) {
+  if ($script:NeonReady) {
+    Invoke-NeonSql "UPDATE nx_requests SET status = `$1 WHERE id = `$2;" @([string]$Status, [string]$Id) | Out-Null
+    return
+  }
+  $list = Read-JsonArray $DataFile
+  foreach ($item in $list) {
+    if ($item.id -eq $Id) { $item.status = $Status }
+  }
+  $list | ConvertTo-Json -Depth 6 | Out-File -FilePath $DataFile -Encoding utf8
+}
+
+function Db-GetAiRoles {
+  if ($script:NeonReady) {
+    $res = Invoke-NeonSql "SELECT role_id AS ""roleId"", sort_order AS ""order"", title_ar AS ""titleAr"", title_en AS ""titleEn"", scope_ar AS ""scopeAr"", scope_en AS ""scopeEn"", provider_options AS ""providerOptions"", alternatives, updated_at AS ""updatedAt"" FROM nx_ai_roles ORDER BY sort_order ASC;"
+    return ,@($res.rows)
+  }
+  return ,(Read-JsonArray $AiKeysFile)
+}
+
+function Db-SaveAiRoles($Roles, $TargetRoleId = "", $UpdatedAlts = $null, $UpdatedAt = "") {
+  if ($script:NeonReady -and -not [string]::IsNullOrWhiteSpace($TargetRoleId)) {
+    $altJson = ($UpdatedAlts | ConvertTo-Json -Depth 6 -Compress)
+    if (-not $altJson.StartsWith("[")) { $altJson = "[$altJson]" }
+    Invoke-NeonSql "UPDATE nx_ai_roles SET alternatives = `$1::jsonb, updated_at = `$2 WHERE role_id = `$3;" @($altJson, [string]$UpdatedAt, [string]$TargetRoleId) | Out-Null
+    return
+  }
+  $Roles | ConvertTo-Json -Depth 8 | Out-File -FilePath $AiKeysFile -Encoding utf8
+}
+
 function Get-ActiveGeminiKey {
   if (-not [string]::IsNullOrWhiteSpace($env:GEMINI_API_KEY)) {
     return $env:GEMINI_API_KEY
   }
   try {
-    $roles = Read-JsonArray $AiKeysFile
+    $roles = Db-GetAiRoles
     foreach ($r in $roles) {
       foreach ($alt in $r.alternatives) {
         if ($alt.enabled -and -not [string]::IsNullOrWhiteSpace($alt.apiKey) -and ($alt.provider -match "Gemini")) {
@@ -441,7 +620,7 @@ try {
         $email = ([string]$payload.email).Trim().ToLowerInvariant()
         $hash = Get-PasswordHash ([string]$payload.password)
 
-        $users = Read-JsonArray $UsersFile
+        $users = Db-GetUsers
         $matched = $users | Where-Object { ([string]$_.email).ToLowerInvariant() -eq $email -and $_.passwordHash -eq $hash } | Select-Object -First 1
         if ($null -eq $matched) {
           Send-Json $Res 401 @{ ok = $false; error = "Invalid email or password" }
@@ -474,7 +653,7 @@ try {
           Send-Json $Res 400 @{ ok = $false; error = "Name, valid email, and password (min 6 chars) required" }
           continue
         }
-        $users = Read-JsonArray $UsersFile
+        $users = Db-GetUsers
         $exists = $users | Where-Object { ([string]$_.email).ToLowerInvariant() -eq $email } | Select-Object -First 1
         if ($null -ne $exists) {
           Send-Json $Res 409 @{ ok = $false; error = "Email already registered" }
@@ -489,8 +668,7 @@ try {
           role         = "client"
           createdAt    = (Get-Date -Format "yyyy-MM-dd")
         }
-        $updated = @($users) + @($newUser)
-        $updated | ConvertTo-Json -Depth 5 | Out-File -FilePath $UsersFile -Encoding utf8
+        Db-InsertUser $newUser
         $token = [guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N")
         $safeUser = [PSCustomObject]@{
           id     = $newUser.id
@@ -533,7 +711,7 @@ try {
           Send-Json $Res 200 @()
           continue
         }
-        $list = Read-JsonArray $DataFile
+        $list = Db-GetRequests
         if ($u.role -eq "manager") {
           Send-Json $Res 200 $list
         } else {
@@ -550,23 +728,20 @@ try {
         $sr.Close()
         $payload = $body | ConvertFrom-Json
 
-        $raw = Get-Content -Path $DataFile -Raw -Encoding utf8
-        $list = @($raw | ConvertFrom-Json)
         $newId = "NX-2026-" + (Get-Random -Minimum 1005 -Maximum 9999)
         $entry = [PSCustomObject]@{
           id        = $newId
-          name      = $payload.name
-          email     = $payload.email
-          phone     = $payload.phone
-          service   = $payload.service
-          business  = $payload.business
-          budget    = $payload.budget
-          notes     = $payload.notes
+          name      = [string]$payload.name
+          email     = [string]$payload.email
+          phone     = [string]$payload.phone
+          service   = [string]$payload.service
+          business  = [string]$payload.business
+          budget    = [string]$payload.budget
+          notes     = [string]$payload.notes
           status    = "تم الاستلام"
           createdAt = (Get-Date -Format "yyyy-MM-dd HH:mm")
         }
-        $updated = @($entry) + $list
-        $updated | ConvertTo-Json -Depth 6 | Out-File -FilePath $DataFile -Encoding utf8
+        Db-InsertRequest $entry
         Send-Json $Res 201 $entry
         continue
       }
@@ -580,13 +755,7 @@ try {
         $sr.Close()
         $payload = $body | ConvertFrom-Json
 
-        $list = Read-JsonArray $DataFile
-        foreach ($item in $list) {
-          if ($item.id -eq $id) {
-            $item.status = $payload.status
-          }
-        }
-        $list | ConvertTo-Json -Depth 6 | Out-File -FilePath $DataFile -Encoding utf8
+        Db-UpdateRequestStatus $id ([string]$payload.status)
         Send-Json $Res 200 @{ ok = $true; id = $id; status = $payload.status }
         continue
       }
@@ -594,7 +763,7 @@ try {
       # API: GET /api/ai/keys (Manager only)
       if ($Path -eq "/api/ai/keys" -and $Req.HttpMethod -eq "GET") {
         if (-not (Require-Manager $Req $Res)) { continue }
-        $roles = Read-JsonArray $AiKeysFile
+        $roles = Db-GetAiRoles
         $safeRoles = @()
         foreach ($r in $roles) {
           $safeAlts = @()
@@ -633,7 +802,7 @@ try {
         $sr.Close()
         $payload = $body | ConvertFrom-Json
 
-        $roles = Read-JsonArray $AiKeysFile
+        $roles = Db-GetAiRoles
         $now = Get-Date -Format "yyyy-MM-dd HH:mm"
 
         foreach ($r in $roles) {
@@ -653,11 +822,53 @@ try {
               }
             }
             $r.updatedAt = $now
+            Db-SaveAiRoles $roles $r.roleId $r.alternatives $now
           }
         }
 
-        $roles | ConvertTo-Json -Depth 8 | Out-File -FilePath $AiKeysFile -Encoding utf8
         Send-Json $Res 200 @{ ok = $true; roleId = $payload.roleId; updatedAt = $now }
+        continue
+      }
+
+      # API: GET /api/db/status (Manager only)
+      if ($Path -eq "/api/db/status" -and $Req.HttpMethod -eq "GET") {
+        if (-not (Require-Manager $Req $Res)) { continue }
+        $conn = Get-NeonConnString
+        Send-Json $Res 200 @{
+          driver    = if ($script:NeonReady) { "neon" } else { "local" }
+          connected = [bool]$script:NeonReady
+          host      = if ($script:NeonReady) { Get-NeonHost $conn } else { "Local JSON Files" }
+          hasEnvUrl = -not [string]::IsNullOrWhiteSpace($conn)
+        }
+        continue
+      }
+
+      # API: POST /api/db/connect (Manager only — tests, initializes schema, seeds, and saves to .env)
+      if ($Path -eq "/api/db/connect" -and $Req.HttpMethod -eq "POST") {
+        if (-not (Require-Manager $Req $Res)) { continue }
+        $sr = New-Object System.IO.StreamReader($Req.InputStream, [System.Text.Encoding]::UTF8)
+        $body = $sr.ReadToEnd()
+        $sr.Close()
+        $payload = $body | ConvertFrom-Json
+        $connStr = ([string]$payload.connectionString).Trim()
+        if ([string]::IsNullOrWhiteSpace($connStr) -or -not ($connStr -match "^postgres(ql)?://")) {
+          Send-Json $Res 400 @{ ok = $false; error = "Invalid PostgreSQL connection string (must start with postgresql://)" }
+          continue
+        }
+        try {
+          Initialize-NeonDatabase $connStr | Out-Null
+          [Environment]::SetEnvironmentVariable("NEON_DATABASE_URL", $connStr, "Process")
+          $envLines = @()
+          if (Test-Path $EnvFile) {
+            $envLines = @(Get-Content -Path $EnvFile -Encoding utf8 | Where-Object { $_ -notmatch "^\s*NEON_DATABASE_URL\s*=" })
+          }
+          $envLines += "NEON_DATABASE_URL=$connStr"
+          $envLines | Out-File -FilePath $EnvFile -Encoding utf8
+          Send-Json $Res 200 @{ ok = $true; driver = "neon"; host = (Get-NeonHost $connStr) }
+        } catch {
+          $script:NeonReady = $false
+          Send-Json $Res 502 @{ ok = $false; error = $_.Exception.Message }
+        }
         continue
       }
 

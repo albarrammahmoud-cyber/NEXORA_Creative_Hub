@@ -1,0 +1,9 @@
+{
+  "name": "nexora-creative-hub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NEXORA Creative Hub — Integrated Digital Creative Agency Platform",
+  "engines": {
+    "node": ">=18"
+  }
+}

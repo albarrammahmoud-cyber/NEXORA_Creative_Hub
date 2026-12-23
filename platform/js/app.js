@@ -22,6 +22,7 @@
     aiOutputs: JSON.parse(localStorage.getItem("nx_ai_outputs") || "{}"),
     aiRunning: false,
     aiRoles: [],
+    dbStatus: null,
     authToken: localStorage.getItem("nx_token") || "",
     currentUser: JSON.parse(localStorage.getItem("nx_user") || "null"),
     loginTab: "login",
@@ -172,6 +173,17 @@
         const data = await res.json();
         state.aiRoles = Array.isArray(data) ? data : [];
       }
+    } catch (_) {}
+  }
+
+  async function fetchDbStatus() {
+    if (!isManager()) {
+      state.dbStatus = null;
+      return;
+    }
+    try {
+      const res = await fetch("/api/db/status", { headers: authHeaders() });
+      if (res.ok) state.dbStatus = await res.json();
     } catch (_) {}
   }
 
@@ -1486,6 +1498,24 @@
             <div class="kpi-card"><small>${isAr() ? "إيراد الشهر (تجريبي)" : "Monthly Revenue (Demo)"}</small><strong>68,400 EGP</strong></div>
           </div>
 
+          <div class="card" style="margin-bottom:28px;border-width:1.5px;">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;">
+              <div>
+                <h2 style="margin:0 0 4px;color:var(--nx-deep);font-size:1.15rem;">🗄️ ${isAr() ? "ربط قاعدة البيانات الخارجية — Neon Postgres" : "External Database — Neon Postgres"}</h2>
+                <small style="color:var(--nx-ink-muted);">${isAr() ? "عند ربط رابط الاتصال (Connection String) من Neon، تُنشأ الجداول وتُرحّل البيانات تلقائيًا ويُحفظ الرابط في .env." : "Connect your Neon PostgreSQL URL to auto-create tables, migrate seed data, and persist securely in .env."}</small>
+              </div>
+              <span class="status-pill ${state.dbStatus?.connected ? "status-pill--success" : "status-pill--warning"}">
+                ${state.dbStatus?.connected
+                  ? (isAr() ? `متصل: ${state.dbStatus.host}` : `Connected: ${state.dbStatus.host}`)
+                  : (isAr() ? "التخزين الحالي: ملفات JSON محلية" : "Current: Local JSON Files")}
+              </span>
+            </div>
+            <form id="neon-connect-form" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+              <input type="password" name="connectionString" autocomplete="off" required placeholder="postgresql://neondb_owner:...@ep-xxx.aws.neon.tech/neondb?sslmode=require" style="flex:1;min-width:260px;padding:10px 14px;border-radius:var(--nx-radius-sm);border:1.5px solid var(--nx-lavender-border);" />
+              <button type="submit" class="btn btn--primary btn--sm">${isAr() ? "اختبار الاتصال والربط التلقائي" : "Test & Connect Neon"}</button>
+            </form>
+          </div>
+
           <h2 style="color:var(--nx-deep);margin:24px 0 12px;">${isAr() ? "الطلبات الواردة (تُحفظ محليًا على الخادم)" : "Incoming Requests (Persisted on Local Server)"}</h2>
           <div class="table-wrap" style="margin-bottom:32px;">
             <table>
@@ -2154,7 +2184,7 @@
           return;
         }
         setSession(data.token, data.user);
-        await Promise.all([fetchRequests(), fetchAiKeys()]);
+        await Promise.all([fetchRequests(), fetchAiKeys(), fetchDbStatus()]);
         applyLanguage();
         showToast(data.user.role === "manager"
           ? (isAr() ? "مرحبًا مدير المشروع — تم تفعيل جميع الصلاحيات" : "Welcome Project Manager — Full access granted")
@@ -2220,6 +2250,35 @@
         showToast(isAr() ? "تعذر الحفظ — تأكد من تشغيل الخادم" : "Save failed — check local server");
       }
     }
+
+    if (e.target.id === "neon-connect-form") {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const connectionString = String(fd.get("connectionString") || "").trim();
+      showToast(isAr() ? "جارٍ اختبار الاتصال بـ Neon وتهيئة الجداول..." : "Testing Neon connection & creating tables...");
+      try {
+        const res = await fetch("/api/db/connect", {
+          method: "POST",
+          headers: authHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ connectionString })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          showToast(isAr() ? `فشل الاتصال: ${data.error || "تأكد من الرابط"}` : `Connection failed: ${data.error || "Check URL"}`);
+          return;
+        }
+        await Promise.all([fetchDbStatus(), fetchRequests(), fetchAiKeys()]);
+        state.auditLog.unshift({
+          time: new Date().toISOString().slice(0, 16).replace("T", " "),
+          actor: isAr() ? "مدير المشروع" : "Project Manager",
+          action: isAr() ? `ربط قاعدة بيانات Neon Postgres (${data.host})` : `Connected Neon Postgres (${data.host})`
+        });
+        showToast(isAr() ? `تم الربط بنجاح مع Neon (${data.host})` : `Connected to Neon (${data.host})`);
+        render();
+      } catch (_) {
+        showToast(isAr() ? "تعذر الاتصال بالخادم المحلي" : "Local server unreachable");
+      }
+    }
   });
 
   // Init Controls
@@ -2268,7 +2327,7 @@
   // Boot
   (async function init() {
     await verifySession();
-    await Promise.all([fetchRequests(), fetchAiKeys()]);
+    await Promise.all([fetchRequests(), fetchAiKeys(), fetchDbStatus()]);
     applyLanguage();
     render();
   })();
