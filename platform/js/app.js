@@ -1489,7 +1489,31 @@
               <span class="badge badge--yellow">${isAr() ? "لوحة الإدارة والتشغيل (CRM & Operations)" : "Admin & Operations Panel"}</span>
               <h1 class="section-title" style="margin-bottom:0;">${isAr() ? "متابعة الطلبات والمشروعات وسجل التدقيق" : "Requests, Projects & Audit Log"}</h1>
             </div>
-            <a href="#/ai-settings" class="btn btn--primary btn--sm">🤖 ${t().nav.aiHub}</a>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+              <button type="button" class="btn btn--outline btn--sm" id="btn-toggle-pw-panel">🔑 ${isAr() ? "تغيير كلمة المرور" : "Change Password"}</button>
+              <a href="#/ai-settings" class="btn btn--primary btn--sm">🤖 ${t().nav.aiHub}</a>
+            </div>
+          </div>
+
+          <div class="card" id="admin-change-pw-card" style="display:none;margin-bottom:24px;border-width:1.5px;border-color:var(--nx-violet);">
+            <h2 style="margin:0 0 6px;color:var(--nx-deep);font-size:1.1rem;">🔐 ${isAr() ? "تغيير كلمة مرور مدير النظام" : "Change Manager Password"}</h2>
+            <small style="display:block;color:var(--nx-ink-muted);margin-bottom:14px;">${isAr() ? "يتم التحقق من كلمة المرور الحالية وتحديثها فورًا في قاعدة بيانات Neon Postgres." : "Verifies your current password and updates it immediately in Neon Postgres."}</small>
+            <div class="auth-error" id="admin-pw-error" style="margin-bottom:10px;"></div>
+            <form id="admin-change-pw-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;align-items:end;">
+              <div class="form-field">
+                <label>${isAr() ? "كلمة المرور الحالية" : "Current Password"}</label>
+                <input type="password" name="currentPassword" required placeholder="••••••••" />
+              </div>
+              <div class="form-field">
+                <label>${isAr() ? "كلمة المرور الجديدة" : "New Password"}</label>
+                <input type="password" name="newPassword" required minlength="6" placeholder="••••••••" />
+              </div>
+              <div class="form-field">
+                <label>${isAr() ? "تأكيد كلمة المرور الجديدة" : "Confirm New Password"}</label>
+                <input type="password" name="confirmPassword" required minlength="6" placeholder="••••••••" />
+              </div>
+              <button type="submit" class="btn btn--primary btn--sm" style="height:44px;">${isAr() ? "حفظ كلمة المرور الجديدة" : "Save New Password"}</button>
+            </form>
           </div>
           <div class="kpi-grid">
             <div class="kpi-card"><small>${isAr() ? "إجمالي الطلبات" : "Total Requests"}</small><strong>${state.requests.length}</strong></div>
@@ -1715,23 +1739,13 @@
                 <button type="button" class="${isReg ? "active" : ""}" data-login-tab="register">${isAr() ? "حساب عميل جديد" : "New Client"}</button>
               </div>
 
-              ${!isReg ? `
-                <div style="margin-bottom:10px;font-size:0.8rem;font-weight:700;color:var(--nx-ink-muted);">
-                  ${isAr() ? "تعبئة سريعة للتجربة على localhost:" : "Quick Demo Autofill:"}
-                </div>
-                <div class="auth-demo-row">
-                  <button type="button" class="auth-demo-btn" data-demo-role="manager">👑 ${isAr() ? "دخول مدير المشروع" : "Manager Demo"}</button>
-                  <button type="button" class="auth-demo-btn" data-demo-role="client">👤 ${isAr() ? "دخول العميل" : "Client Demo"}</button>
-                </div>
-              ` : ""}
-
               <div class="auth-error" id="auth-error-box"></div>
 
               ${!isReg ? `
                 <form id="nx-login-form" style="display:flex;flex-direction:column;gap:14px;">
                   <div class="form-field">
-                    <label>${isAr() ? "البريد الإلكتروني" : "Email Address"}</label>
-                    <input type="email" name="email" id="login-email" required placeholder="admin@nexora.local" />
+                    <label>${isAr() ? "اسم المستخدم أو البريد الإلكتروني" : "Username or Email"}</label>
+                    <input type="text" name="email" id="login-email" required autocomplete="username" placeholder="admin" />
                   </div>
                   <div class="form-field">
                     <label>${isAr() ? "كلمة المرور" : "Password"}</label>
@@ -1916,20 +1930,10 @@
       return;
     }
 
-    const demoBtn = e.target.closest("[data-demo-role]");
-    if (demoBtn) {
-      const role = demoBtn.dataset.demoRole;
-      const emailEl = $("#login-email");
-      const pwEl = $("#login-password");
-      if (emailEl && pwEl) {
-        if (role === "manager") {
-          emailEl.value = "admin@nexora.local";
-          pwEl.value = "Admin@2026";
-        } else {
-          emailEl.value = "client@nexora.local";
-          pwEl.value = "Client@2026";
-        }
-      }
+    const pwPanelBtn = e.target.closest("#btn-toggle-pw-panel");
+    if (pwPanelBtn) {
+      const card = document.getElementById("admin-change-pw-card");
+      if (card) card.style.display = card.style.display === "none" ? "block" : "none";
       return;
     }
 
@@ -2162,6 +2166,48 @@
         state.sectorStageBySector[secId] = stageIdx + 1;
       }
       render();
+    }
+
+    if (e.target.id === "admin-change-pw-form") {
+      e.preventDefault();
+      const errBox = $("#admin-pw-error");
+      if (errBox) { errBox.classList.remove("show"); errBox.textContent = ""; }
+      const fd = new FormData(e.target);
+      const currentPassword = String(fd.get("currentPassword") || "");
+      const newPassword = String(fd.get("newPassword") || "");
+      const confirmPassword = String(fd.get("confirmPassword") || "");
+      if (newPassword !== confirmPassword) {
+        if (errBox) {
+          errBox.textContent = isAr() ? "كلمتا المرور الجديدتان غير متطابقتين" : "New passwords do not match";
+          errBox.classList.add("show");
+        }
+        return;
+      }
+      try {
+        const res = await fetch("/api/auth/change-password", {
+          method: "POST",
+          headers: authHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ currentPassword, newPassword })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          if (errBox) {
+            errBox.textContent = isAr() ? (data.error === "Current password is incorrect" ? "كلمة المرور الحالية غير صحيحة" : (data.error || "فشل تحديث كلمة المرور")) : (data.error || "Password update failed");
+            errBox.classList.add("show");
+          }
+          return;
+        }
+        e.target.reset();
+        const card = document.getElementById("admin-change-pw-card");
+        if (card) card.style.display = "none";
+        showToast(isAr() ? "تم تغيير كلمة المرور وحفظها في قاعدة البيانات بنجاح" : "Password updated in database successfully");
+      } catch (_) {
+        if (errBox) {
+          errBox.textContent = isAr() ? "تعذر الاتصال بالخادم" : "Network error";
+          errBox.classList.add("show");
+        }
+      }
+      return;
     }
 
     if (e.target.id === "nx-login-form") {
