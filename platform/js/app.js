@@ -1177,10 +1177,6 @@
               <span class="badge badge--yellow">${isAr() ? "كتالوج الأسعار والباقات" : "Pricing & Packages"}</span>
               <h1 class="section-title">${isAr() ? "أسعار واضحة... وخيارات تناسب مرحلة مشروعك" : "Transparent Pricing Tailored to Your Stage"}</h1>
             </div>
-            <div style="display:inline-flex;background:var(--nx-lavender);padding:5px;border-radius:var(--nx-radius-pill);border:1px solid var(--nx-lavender-border);">
-              <button type="button" class="tab-btn ${state.currency === "EGP" ? "active" : ""}" style="border:none;" data-currency="EGP">${t().currencyEGP}</button>
-              <button type="button" class="tab-btn ${state.currency === "USD" ? "active" : ""}" style="border:none;" data-currency="USD">${t().currencyUSD}</button>
-            </div>
           </div>
 
           <!-- Two Separate Screens Switcher (Manager sees both; Client sees Individual only) -->
